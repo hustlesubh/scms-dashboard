@@ -83,7 +83,6 @@ export async function apiRequest<T = unknown, B = unknown>(
     if (token) finalHeaders.Authorization = `Bearer ${token}`;
   }
 
-  // Build the URL OUTSIDE the try so URL errors aren't mislabeled as network errors
   const fullUrl = buildUrl(endpoint, params);
   console.log("[API]", method, fullUrl);
 

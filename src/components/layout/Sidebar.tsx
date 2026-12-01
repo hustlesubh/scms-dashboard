@@ -2,27 +2,18 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { NavLink, useLocation } from "react-router-dom";
 import {
-  LayoutDashboard,
-  ClipboardList,
-  // MapPin,
-  // ArrowLeftRight,
-  // FileText,
-  // Settings,
-  LogOut,
   Boxes,
   X,
   ChevronLeft,
   ChevronRight,
   ChevronDown,
-  PackageMinus,
-  PackageCheck,
-  Undo2,
-  Truck,
-  MapPin,
-  Menu,
   Globe,
   Layers,
   Container,
+  Shield,
+  Users,
+  ClipboardCheck,
+  KeyRound,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
@@ -41,7 +32,7 @@ interface NavItem {
 }
 
 const navItems: NavItem[] = [
-  { label: "Dashboard", icon: Layers, to: "/" },
+{ label: "Dashboard", icon: Layers, to: "/" },
   // {
   //   label: "Store-1",
   //   icon: ClipboardList,
@@ -49,8 +40,13 @@ const navItems: NavItem[] = [
   //     { to: "/store-1", label: "Store-1-Child" },
   //   ],
   // },
-
-  { label: "Suppliers", icon: Container, to: "/suppliers" },
+{ label: "Admin Panel", icon: Shield, to: "/admin-panel" },
+{ label: "Suppliers", icon: Container, to: "/suppliers" },
+{ label: "Employee Store Mapping", icon: Users, to: "/employee-store-mapping" },
+{ label: "Manage Material", icon: Boxes, to: "/manage-material" },
+{ label: "Indent Verifier Mapping", icon: ClipboardCheck, to: "/indent-verifier-mapping" },
+{ label: "Employee Administration", icon: Users, to: "/employees" },
+{ label: "User Administration", icon: KeyRound, to: "/users" },
 ];
 
 /* ---------------- Helpers ---------------- */

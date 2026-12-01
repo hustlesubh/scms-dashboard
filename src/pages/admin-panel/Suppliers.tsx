@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from "
 import {
   AlertCircle,
   ArrowUpDown,
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Inbox,
@@ -10,15 +11,16 @@ import {
   Search,
   X,
 } from "lucide-react";
-import { getSuppliersApi } from "../../services/apis";
+import { getSuppliersApi, addSupplierApi } from "../../services/apis";
 import { ApiError } from "../../services/genericService";
 
 /* Hardcoded for now — make dynamic later */
 const TRAN_ID = 1;
 const ORG_ID = 4;
-
+const ENT_BY = 46508;            
+const ENT_USER_MC = "127.0.0.1"; 
 /* ---------------- Types (matches the GET response) ---------------- */
- 
+
 interface Supplier {
   supplierId: number;
   supplierName: string;
@@ -75,6 +77,13 @@ export default function Suppliers() {
   const [pageSize, setPageSize] = useState(10);
 
   const [addOpen, setAddOpen] = useState(false);
+  const [notice, setNotice] = useState("");
+
+  useEffect(() => {
+    if (!notice) return;
+    const t = setTimeout(() => setNotice(""), 5000);
+    return () => clearTimeout(t);
+  }, [notice]);
 
   useEffect(() => {
     const ac = new AbortController();
@@ -107,15 +116,15 @@ export default function Suppliers() {
     const q = search.trim().toLowerCase();
     const list = q
       ? rows.filter((s) =>
-          [
-            s.supplierName,
-            s.supplierDescription,
-            s.supplierContactNo,
-            s.supplierEmail,
-            s.supplierLicenceNo,
-            s.supplierAddress,
-          ].some((v) => (v ?? "").toLowerCase().includes(q))
-        )
+        [
+          s.supplierName,
+          s.supplierDescription,
+          s.supplierContactNo,
+          s.supplierEmail,
+          s.supplierLicenceNo,
+          s.supplierAddress,
+        ].some((v) => (v ?? "").toLowerCase().includes(q))
+      )
       : rows;
     return [...list].sort((a, b) =>
       sortAsc
@@ -135,19 +144,33 @@ export default function Suppliers() {
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-gray-900">Suppliers</h1>
-          <p className="text-sm text-gray-500">
+          <h1 className="text-2xl font-bold text-gray-900">Suppliers</h1>
+          <p className="text-base text-gray-500">
             {loading ? "Loading…" : `${rows.length} suppliers`} · Organisation {ORG_ID}
           </p>
         </div>
         <button
           onClick={() => setAddOpen(true)}
-          className="inline-flex h-9 items-center gap-2 rounded-lg bg-blue-600 px-4 text-sm font-medium text-white shadow-sm transition-colors hover:bg-blue-700"
+          className="inline-flex h-10 items-center gap-2 rounded-lg bg-blue-600 px-4 text-base font-medium text-white shadow-sm transition-colors hover:bg-blue-700"
         >
           <Plus size={16} />
           Add Supplier
         </button>
       </div>
+
+      {notice && (
+        <div
+          role="status"
+          className="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-base text-emerald-800"
+        >
+          <span className="flex items-center gap-2">
+            <CheckCircle2 size={18} /> {notice}
+          </span>
+          <button onClick={() => setNotice("")} aria-label="Dismiss" className="rounded p-1 hover:bg-emerald-100">
+            <X size={16} />
+          </button>
+        </div>
+      )}
 
       {/* Card */}
       <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
@@ -162,10 +185,10 @@ export default function Suppliers() {
                 setPage(1);
               }}
               placeholder="Search name, contact, email, licence…"
-              className="h-9 w-full rounded-lg border border-gray-200 pl-9 pr-3 text-sm outline-none placeholder:text-gray-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 sm:w-80"
+              className="h-10 w-full rounded-lg border border-gray-200 pl-9 pr-3 text-base outline-none placeholder:text-gray-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 sm:w-96"
             />
           </div>
-          <label className="flex items-center gap-2 text-sm text-gray-500">
+          <label className="flex items-center gap-2 text-base text-gray-500">
             Rows
             <select
               value={pageSize}
@@ -173,7 +196,7 @@ export default function Suppliers() {
                 setPageSize(Number(e.target.value));
                 setPage(1);
               }}
-              className="h-9 rounded-lg border border-gray-200 px-2 text-sm outline-none focus:border-blue-500"
+              className="h-10 rounded-lg border border-gray-200 px-2 text-base outline-none focus:border-blue-500"
             >
               {PAGE_SIZES.map((n) => (
                 <option key={n} value={n}>{n}</option>
@@ -186,10 +209,10 @@ export default function Suppliers() {
           /* Error state */
           <div className="flex flex-col items-center gap-3 px-4 py-14 text-center">
             <AlertCircle size={28} className="text-red-500" />
-            <p className="text-sm text-gray-700">{error}</p>
+            <p className="text-base text-gray-700">{error}</p>
             <button
               onClick={() => setReloadKey((k) => k + 1)}
-              className="inline-flex h-9 items-center gap-2 rounded-lg border border-gray-200 px-4 text-sm font-medium text-gray-700 hover:bg-gray-50"
+              className="inline-flex h-10 items-center gap-2 rounded-lg border border-gray-200 px-4 text-base font-medium text-gray-700 hover:bg-gray-50"
             >
               <RefreshCw size={14} /> Retry
             </button>
@@ -201,8 +224,8 @@ export default function Suppliers() {
               <table className="min-w-full divide-y divide-gray-200">
                 <thead className="bg-gray-50">
                   <tr>
-                    <th className="px-4 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-gray-500">ID</th>
-                    <th className="px-4 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-gray-500">
+                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">ID</th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
                       <button
                         onClick={() => setSortAsc((s) => !s)}
                         className="inline-flex items-center gap-1 uppercase hover:text-gray-800"
@@ -210,10 +233,10 @@ export default function Suppliers() {
                         Supplier <ArrowUpDown size={12} />
                       </button>
                     </th>
-                    <th className="px-4 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-gray-500">Contact</th>
-                    <th className="px-4 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-gray-500">Licence</th>
-                    <th className="px-4 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-gray-500">Address</th>
-                    <th className="px-4 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-gray-500">Added</th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Contact</th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Licence</th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Address</th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Added</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
@@ -231,41 +254,41 @@ export default function Suppliers() {
                     <tr>
                       <td colSpan={6} className="px-4 py-14 text-center">
                         <Inbox size={28} className="mx-auto mb-2 text-gray-300" />
-                        <p className="text-sm text-gray-500">No suppliers found</p>
+                        <p className="text-base text-gray-500">No suppliers found</p>
                       </td>
                     </tr>
                   ) : (
                     pageRows.map((s) => (
                       <tr key={s.supplierId} className="transition-colors hover:bg-blue-50/40">
-                        <td className="px-4 py-2.5 text-sm tabular-nums text-gray-400">{s.supplierId}</td>
-                        <td className="px-4 py-2.5">
-                          <p className="max-w-[260px] truncate text-sm font-medium text-gray-900" title={s.supplierName}>
+                        <td className="px-4 py-3 text-base tabular-nums text-gray-400">{s.supplierId}</td>
+                        <td className="px-4 py-3">
+                          <p className="max-w-[300px] truncate text-base font-medium text-gray-900" title={s.supplierName}>
                             {s.supplierName}
                           </p>
                           {clean(s.supplierDescription) && (
-                            <p className="max-w-[260px] truncate text-xs text-gray-500" title={clean(s.supplierDescription)}>
+                            <p className="max-w-[300px] truncate text-sm text-gray-500" title={clean(s.supplierDescription)}>
                               {clean(s.supplierDescription)}
                             </p>
                           )}
                         </td>
-                        <td className="px-4 py-2.5">
-                          <p className="text-sm text-gray-700">{dash(s.supplierContactNo)}</p>
+                        <td className="px-4 py-3">
+                          <p className="text-base text-gray-700">{dash(s.supplierContactNo)}</p>
                           {clean(s.supplierEmail) && (
-                            <p className="max-w-[200px] truncate text-xs text-gray-500" title={clean(s.supplierEmail)}>
+                            <p className="max-w-[240px] truncate text-sm text-gray-500" title={clean(s.supplierEmail)}>
                               {clean(s.supplierEmail)}
                             </p>
                           )}
                         </td>
-                        <td className="px-4 py-2.5">
-                          <p className="text-sm text-gray-700">{dash(s.supplierLicenceNo)}</p>
-                          <p className="text-xs text-gray-500">{fmtDate(s.supplierLicenceDate)}</p>
+                        <td className="px-4 py-3">
+                          <p className="text-base text-gray-700">{dash(s.supplierLicenceNo)}</p>
+                          <p className="text-sm text-gray-500">{fmtDate(s.supplierLicenceDate)}</p>
                         </td>
-                        <td className="px-4 py-2.5">
-                          <p className="max-w-[220px] truncate text-sm text-gray-600" title={clean(s.supplierAddress)}>
+                        <td className="px-4 py-3">
+                          <p className="max-w-[260px] truncate text-base text-gray-600" title={clean(s.supplierAddress)}>
                             {dash(s.supplierAddress)}
                           </p>
                         </td>
-                        <td className="whitespace-nowrap px-4 py-2.5 text-xs text-gray-500">{fmtDate(s.entDate)}</td>
+                        <td className="whitespace-nowrap px-4 py-3 text-sm text-gray-500">{fmtDate(s.entDate)}</td>
                       </tr>
                     ))
                   )}
@@ -276,7 +299,7 @@ export default function Suppliers() {
             {/* Footer / pagination */}
             {!loading && (
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 px-4 py-3">
-                <p className="text-sm text-gray-500">
+                <p className="text-base text-gray-500">
                   Showing <span className="font-medium text-gray-700">{from}–{to}</span> of{" "}
                   <span className="font-medium text-gray-700">{filtered.length}</span>
                 </p>
@@ -289,7 +312,7 @@ export default function Suppliers() {
                   >
                     <ChevronLeft size={16} />
                   </button>
-                  <span className="text-sm text-gray-600">
+                  <span className="text-base text-gray-600">
                     Page {safePage} of {totalPages}
                   </span>
                   <button
@@ -307,12 +330,28 @@ export default function Suppliers() {
         )}
       </div>
 
-      <AddSupplierModal open={addOpen} onClose={() => setAddOpen(false)} />
+      <AddSupplierModal
+        open={addOpen}
+        onClose={() => setAddOpen(false)}
+        onAdded={(name) => {
+          setReloadKey((k) => k + 1); // refetch the list
+          setNotice(`“${name}” added successfully.`);
+        }}
+      />
     </div>
   );
 }
 
 /* ---------------- Add Supplier modal ---------------- */
+
+/* ---------------- Add Supplier modal ---------------- */
+
+interface AddSupplierResponse {
+  status: boolean;
+  statusCode: number;
+  response: string;
+  data: unknown;
+}
 
 const emptyForm = {
   supplierName: "",
@@ -326,19 +365,27 @@ const emptyForm = {
 type SupplierForm = typeof emptyForm;
 
 const fieldCls =
-  "w-full rounded-lg border border-gray-200 px-3 text-sm text-gray-900 outline-none placeholder:text-gray-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100";
+  "w-full rounded-lg border border-gray-200 px-3 text-base text-gray-900 outline-none placeholder:text-gray-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-100";
 
-function AddSupplierModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+function AddSupplierModal({
+  open,
+  onClose,
+  onAdded,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onAdded: (name: string) => void;
+}) {
   const [form, setForm] = useState<SupplierForm>(emptyForm);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
+  const [submitError, setSubmitError] = useState("");
 
   useEffect(() => {
     if (open) {
       setForm(emptyForm);
       setError("");
-      setNotice("");
+      setSubmitError("");
     }
   }, [open]);
 
@@ -357,29 +404,48 @@ function AddSupplierModal({ open, onClose }: { open: boolean; onClose: () => voi
 
   const set =
     (key: keyof SupplierForm) =>
-    (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
-      setForm((f) => ({ ...f, [key]: e.target.value }));
+      (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+        setForm((f) => ({ ...f, [key]: e.target.value }));
 
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!form.supplierName.trim()) {
-      setError("Supplier name is required");
-      return;
-    }
-    setError("");
-    const payload = { ...form, supplierName: form.supplierName.trim(), hospId: ORG_ID };
+const handleSubmit = async (e: FormEvent) => {
+  e.preventDefault();
+  const name = form.supplierName.trim();
+  if (!name) {
+    setError("Supplier name is required");
+    return;
+  }
+  setError("");
+  setSubmitError("");
 
-    try {
-      setSaving(true);
-      // TODO: POST endpoint pending — when shared, uncomment in apis.ts and call:
-      // await addSupplierApi(TRAN_ID, payload);
-      // then onClose() + refetch the list.
-      console.log("[Add Supplier] payload ready:", payload);
-      setNotice("POST endpoint not connected yet — payload logged to console.");
-    } finally {
-      setSaving(false);
-    }
+  const payload = {
+    orgId: ORG_ID,
+    supplierName: name,
+    supplierDescription: form.supplierDescription.trim(),
+    supplierAddress: form.supplierAddress.trim(),
+    supplierContactNo: form.supplierContactNo.trim(),
+    supplierEmail: form.supplierEmail.trim(),
+    supplierLicenceNo: form.supplierLicenceNo.trim(),
+    supplierLicenceDate: form.supplierLicenceDate || new Date().toISOString().slice(0, 10),
+    entBy: ENT_BY,
+    entUserMc: ENT_USER_MC,
   };
+
+  try {
+    setSaving(true);
+    const res = (await addSupplierApi(TRAN_ID, payload)) as AddSupplierResponse;
+    if (!res.status) throw new Error(res.response || "Failed to add supplier");
+    onAdded(name);
+    onClose();
+  } catch (err) {
+    setSubmitError(
+      err instanceof ApiError || err instanceof Error
+        ? err.message
+        : "Something went wrong"
+    );
+  } finally {
+    setSaving(false);
+  }
+};
 
   return (
     <div
@@ -395,8 +461,8 @@ function AddSupplierModal({ open, onClose }: { open: boolean; onClose: () => voi
         {/* Header */}
         <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4">
           <div>
-            <h2 className="text-base font-semibold text-gray-900">Add Supplier</h2>
-            <p className="text-xs text-gray-500">Fields marked * are required</p>
+            <h2 className="text-lg font-semibold text-gray-900">Add Supplier</h2>
+            <p className="text-sm text-gray-500">Fields marked * are required</p>
           </div>
           <button onClick={onClose} aria-label="Close" className="rounded-md p-1 text-gray-500 hover:bg-gray-100">
             <X size={18} />
@@ -406,71 +472,71 @@ function AddSupplierModal({ open, onClose }: { open: boolean; onClose: () => voi
         {/* Form */}
         <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-4 px-5 py-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
-            <label className="mb-1 block text-xs font-medium text-gray-600">Supplier Name *</label>
+            <label className="mb-1 block text-sm font-medium text-gray-600">Supplier Name *</label>
             <input
               autoFocus
               value={form.supplierName}
               onChange={set("supplierName")}
               placeholder="e.g. Acme Pharmaceuticals Pvt. Ltd."
-              className={`${fieldCls} h-9`}
+              className={`${fieldCls} h-10`}
             />
-            {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
+            {error && <p className="mt-1 text-sm text-red-600">{error}</p>}
           </div>
 
           <div className="sm:col-span-2">
-            <label className="mb-1 block text-xs font-medium text-gray-600">Description</label>
+            <label className="mb-1 block text-sm font-medium text-gray-600">Description</label>
             <input
               value={form.supplierDescription}
               onChange={set("supplierDescription")}
               placeholder="e.g. Medicine Supplier"
-              className={`${fieldCls} h-9`}
+              className={`${fieldCls} h-10`}
             />
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-gray-600">Contact No</label>
+            <label className="mb-1 block text-sm font-medium text-gray-600">Contact No</label>
             <input
               value={form.supplierContactNo}
               onChange={set("supplierContactNo")}
               inputMode="tel"
               placeholder="98XXXXXXXX"
-              className={`${fieldCls} h-9`}
+              className={`${fieldCls} h-10`}
             />
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-gray-600">Email</label>
+            <label className="mb-1 block text-sm font-medium text-gray-600">Email</label>
             <input
               type="email"
               value={form.supplierEmail}
               onChange={set("supplierEmail")}
               placeholder="name@company.com"
-              className={`${fieldCls} h-9`}
+              className={`${fieldCls} h-10`}
             />
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-gray-600">Licence No</label>
+            <label className="mb-1 block text-sm font-medium text-gray-600">Licence No</label>
             <input
               value={form.supplierLicenceNo}
               onChange={set("supplierLicenceNo")}
               placeholder="e.g. 20B/3/28/2005"
-              className={`${fieldCls} h-9`}
+              className={`${fieldCls} h-10`}
             />
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-gray-600">Licence Date</label>
+            <label className="mb-1 block text-sm font-medium text-gray-600">Licence Date</label>
             <input
               type="date"
               value={form.supplierLicenceDate}
               onChange={set("supplierLicenceDate")}
-              className={`${fieldCls} h-9`}
+              className={`${fieldCls} h-10`}
             />
           </div>
 
           <div className="sm:col-span-2">
-            <label className="mb-1 block text-xs font-medium text-gray-600">Address</label>
+            <label className="mb-1 block text-sm font-medium text-gray-600">Address</label>
             <textarea
               rows={2}
               value={form.supplierAddress}
@@ -480,9 +546,9 @@ function AddSupplierModal({ open, onClose }: { open: boolean; onClose: () => voi
             />
           </div>
 
-          {notice && (
-            <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-700 sm:col-span-2">
-              {notice}
+          {submitError && (
+            <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 sm:col-span-2">
+              {submitError}
             </p>
           )}
 
@@ -491,14 +557,14 @@ function AddSupplierModal({ open, onClose }: { open: boolean; onClose: () => voi
             <button
               type="button"
               onClick={onClose}
-              className="h-9 rounded-lg border border-gray-200 px-4 text-sm font-medium text-gray-700 hover:bg-gray-50"
+              className="h-10 rounded-lg border border-gray-200 px-4 text-base font-medium text-gray-700 hover:bg-gray-50"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="h-9 rounded-lg bg-blue-600 px-4 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60"
+              className="h-10 rounded-lg bg-blue-600 px-4 text-base font-medium text-white hover:bg-blue-700 disabled:opacity-60"
             >
               {saving ? "Saving…" : "Save Supplier"}
             </button>
